@@ -74,3 +74,49 @@ PostgreSQL için güvenli uygulama rolü ve EF Core altyapısını kur.
 Firma, şube, departman ve personel modüllerini geliştirmeye başla.
 
 Çalışma kuralı: Tamamlanan kurulumları tekrarlama. Komutları tek tek ver, kullanıcıdan sonuç almadan sonraki adıma geçme. Maaş ve bordro geliştirme.
+
+11. PDKS Yönetim Paneli — 16 Ekim 2026
+
+Tamamlanan işlemler
+
+React + TypeScript + Vite üzerinde ilk PDKS yönetim paneli oluşturuldu.
+
+frontend/src/App.tsx dosyası Vite başlangıç ekranından PDKS yönetim paneline dönüştürüldü.
+
+frontend/src/App.css ile koyu lacivert sol menü, üst başlık, içerik alanı ve mobil uyumlu temel görünüm oluşturuldu.
+
+frontend/src/index.css genel uygulama stilleri için düzenlendi.
+
+Genel Bakış, Firmalar, Şubeler, Departmanlar, Personeller, Cihazlar, Vardiyalar, Puantaj, Raporlar ve Ayarlar menüleri eklendi.
+
+Menü seçimi React state üzerinden çalışıyor; henüz gerçek sayfa yönlendirmesi bulunmuyor.
+
+Arayüz Windows tarayıcısında VS Code SSH port yönlendirmesi üzerinden başarıyla görüntülendi.
+
+npm run build başarılı.
+
+Git commit: bac107d — feat: create PDKS admin dashboard layout.
+
+bac107d commit'i GitHub özel deposundaki main dalına başarıyla gönderildi.
+
+Henüz yapılmayanlar
+
+Gerçek PDKS sayfaları ve formları oluşturulmadı.
+
+React Router kurulmadı.
+
+Frontend ile ASP.NET Core API bağlantısı kurulmadı.
+
+EF Core 10 ve PostgreSQL veri modelleri henüz hazırlanmadı.
+
+Kimlik doğrulama, kullanıcı yetkileri ve tenant izolasyonu uygulanmadı.
+
+Gerçek personel verileri kullanılmıyor.
+
+HTTPS, harici yedekleme ve canlı yayın yapılandırması tamamlanmadı.
+
+Sıradaki geliştirme
+
+Menüleri gerçek sayfa yönlendirmelerine dönüştürmek, ortak arayüz bileşenlerini ayırmak ve ilk firma yönetimi modülünün altyapısını hazırlamak.
+
+Güvenlik: Geliştirme portları yalnızca SSH tüneli üzerinden erişilebilir kalmalı. PostgreSQL internete açılmamalı. Maaş ve bordro geliştirilmemeli.
