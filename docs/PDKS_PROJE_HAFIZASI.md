@@ -120,3 +120,36 @@ Sıradaki geliştirme
 Menüleri gerçek sayfa yönlendirmelerine dönüştürmek, ortak arayüz bileşenlerini ayırmak ve ilk firma yönetimi modülünün altyapısını hazırlamak.
 
 Güvenlik: Geliştirme portları yalnızca SSH tüneli üzerinden erişilebilir kalmalı. PostgreSQL internete açılmamalı. Maaş ve bordro geliştirilmemeli.
+
+## 12. React Router ve Zorunlu Kod Paylaşım Kuralı — 16 Ekim 2026
+
+### Tamamlanan geliştirmeler
+
+- React Router `react-router` paketi kuruldu.
+- `frontend/src/main.tsx` içerisine `BrowserRouter` eklendi.
+- `frontend/src/App.tsx` içerisinde `NavLink`, `Routes`, `Route` ve `Navigate` kullanılarak gerçek URL tabanlı sayfa yönlendirmeleri oluşturuldu.
+- Genel Bakış, Firmalar, Şubeler, Departmanlar, Personeller, Cihazlar, Vardiyalar, Puantaj, Raporlar ve Ayarlar sayfa adresleri tanımlandı.
+- `frontend/src/App.css` bağlantı stilleri React Router ile uyumlu hâle getirildi.
+- `/personeller` gibi sayfa adresleri Windows tarayıcısında test edildi.
+- `npm run build` başarıyla tamamlandı.
+- Git commit: `39a58d0` — `feat: implement PDKS dashboard routing`.
+- `39a58d0` commit'i GitHub özel deposundaki `main` dalına başarıyla gönderildi.
+
+### ZORUNLU — Kod paylaşım ve geliştirme kuralı
+
+**Kullanıcının açık talimatı: En küçük kod değişikliğinde bile ilgili dosyanın eksiksiz ve güncel kodu verilmelidir.**
+
+- Yalnızca değişen satırları, kod parçalarını veya diff gösterme.
+- Değiştirilecek dosyanın tam yolunu belirt.
+- Dosyanın bütün içeriğini, çalışmaya hazır son sürümüyle paylaş.
+- Kullanıcı `Ctrl + A` ve `Ctrl + V` yaparak dosyanın tamamını değiştirebilmeli.
+- Birden fazla dosya değişecekse dosyaları ayrı ayrı ve sırayla ver.
+- Her adımın sonucunu kullanıcıdan almadan sonraki adıma geçme.
+- Mevcut çalışan kodları ve tasarımı gereksiz yere bozma.
+- Kod değişikliklerinden sonra derleme veya uygun testleri yaptır.
+- Önemli geliştirmeler tamamlandığında proje hafızasını güncelle.
+- Maaş ve bordro geliştirme.
+
+### Sıradaki geliştirme
+
+React sayfalarını ayrı bileşenlere ayırmak ve ilk gerçek Firma Yönetimi modülünü geliştirmeye başlamak. Backend tarafında EF Core 10, PostgreSQL bağlantısı, yetki ayrımı ve veritabanı modelleri henüz oluşturulmadı.
