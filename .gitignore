@@ -1,0 +1,24 @@
+# Gizli yapılandırmalar
+.env
+.env.*
+!.env.example
+
+# .NET
+**/bin/
+**/obj/
+
+# React / Node.js
+**/node_modules/
+**/dist/
+
+# Editor
+.vscode/
+
+# Log ve geçici dosyalar
+*.log
+*.tmp
+
+# Yerel yedekler
+*.backup
+*.dump
+*.sql.gz
