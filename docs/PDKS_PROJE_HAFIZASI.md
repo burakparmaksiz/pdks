@@ -1,155 +1,470 @@
-## Son gelişmeler — 16 Ekim 2026
+# PDKS — Güncel Proje Hafızası
 
-- ASP.NET Core 10 backend dört katmanlı mimarisi oluşturuldu ve başarıyla derlendi.
-- `PDKS.Api`, `PDKS.Application`, `PDKS.Domain`, `PDKS.Infrastructure` projeleri hazır.
-- xUnit test projesi oluşturuldu, Domain ve Application referansları eklendi.
-- İlk otomatik test başarılı: 1 başarılı, 0 başarısız.
-- React + TypeScript frontend, Vite 8.3.4 ile oluşturuldu.
-- Oxlint yapılandırması mevcut.
-- React geliştirme sunucusu VS Code SSH port yönlendirmesi üzerinden Windows tarayıcısında açıldı.
+**Son güncelleme:** 19 Ekim 2026  
+**Proje:** Hibrit Personel Devam Kontrol Sistemi  
+**Durum:** Temel geliştirme ortamı ve ilk Firma Yönetimi sayfası hazır  
+**GitHub:** `burakparmaksiz/pdks` (Private)  
+**Dal:** `main`  
+**Son doğrulanan commit:** `4f56560`  
+**GitHub push:** Başarılı
+
+---
+
+## 1. PROJE AMACI
+
+Türkiye'deki işletmeler için profesyonel, güvenli, çok firmalı ve hibrit bir Personel Devam Kontrol Sistemi (PDKS) geliştirilmektedir.
+
+Geliştirilecek modüller:
+
+- Firma ve tenant yönetimi
+- Şube yönetimi
+- Departman yönetimi
+- Personel yönetimi
+- Cihaz yönetimi ve entegrasyonları
+- Kart ve PIN eşleştirme
+- Giriş-çıkış kayıtları
+- Vardiya yönetimi
+- İzin ve devamsızlık
+- Günlük ve aylık puantaj
+- Raporlama ve denetim kayıtları
+
+**Kesinlikle kapsam dışı:** Maaş, ücret, bordro, vergi, SGK ve ödeme hesaplamaları.
+
+Puantaj yalnızca personelin çalışma sürelerini ve devam durumunu hesaplayacaktır.
+
+---
+
+## 2. TEKNOLOJİ VE MİMARİ
+
+### Backend
+
+- ASP.NET Core 10
+- C#
+- .NET SDK 10.0.112
+- Dört katmanlı modüler monolit mimarisi
+- Entity Framework Core 10 ve Npgsql planlandı; henüz kurulmadı
+
+Backend projeleri:
+
+- `PDKS.Api`
+- `PDKS.Application`
+- `PDKS.Domain`
+- `PDKS.Infrastructure`
+
+Kurulan bağımlılıklar:
+
+- Application → Domain
+- Infrastructure → Application
+- API → Application
+- API → Infrastructure
+
+Domain katmanı bağımsızdır.
+
+### Frontend
+
+- React
+- TypeScript
+- Vite 8.3.4
+- React Router
+- Oxlint
+- Node.js v24.22.0
+- npm 11.19.1
+
+### Veritabanı
+
+- PostgreSQL 17.11
+- Docker Compose
+- Kalıcı Docker volume
+- Özel Docker ağı
+
+### Test ve sürüm kontrolü
+
+- xUnit
+- Git
+- GitHub Private Repository
+- VS Code Remote SSH
+
+---
+
+## 3. VDS SUNUCU BİLGİLERİ
+
+**Sağlayıcı:** SistemDC  
+**İşletim sistemi:** Ubuntu 24.04.5 LTS  
+**Sunucu adı:** `pdks-server`  
+**Linux kullanıcısı:** `pdksdev`
+
+Sunucu kaynakları:
+
+- 4 vCPU
+- Yaklaşık 8 GB RAM
+- 120 GB NVMe SSD
+
+Son doğrulanan kaynak ölçümleri:
+
+- Kullanılabilir disk: yaklaşık 106 GB
+- Kullanılabilir RAM: yaklaşık 6,8 GiB
+- Swap: 0 GB
+
+2 GB swap daha sonra değerlendirilebilir; henüz kurulmadı.
+
+### Tamamlanan güvenlik işlemleri
+
+- SSH anahtar tabanlı erişim çalışıyor.
+- Root SSH girişi kapatıldı.
+- SSH parola ile giriş kapatıldı.
+- UFW güvenlik duvarı etkinleştirildi.
+- Yalnızca gerekli SSH portuna izin verildi.
+- PostgreSQL portu internete açılmadı.
+- `pdksdev` Docker grubuna eklenmedi.
+- Gizli yapılandırma dosyaları Git dışında tutuluyor.
+
+**Önemli:** Tamamlanan sunucu kurulumları tekrar yapılmayacak.
+
+---
+
+## 4. DOCKER VE POSTGRESQL
+
+Docker Engine: `29.9.1`  
+Docker Compose: `5.6.0`  
+PostgreSQL: `17.11`
+
+Container adı:
+
+`pdks-postgres`
+
+Veritabanı:
+
+`pdks`
+
+İlk kurulum veritabanı kullanıcısı:
+
+`pdks_app`
+
+Docker Compose dosyası:
+
+`/srv/pdks/infrastructure/compose.yaml`
+
+Gizli yapılandırma:
+
+`/srv/pdks/infrastructure/.env`
+
+`.env` dosyası Git tarafından yok sayılıyor.
+
+PostgreSQL için son doğrulanan durum `healthy` idi. SQL bağlantı testi başarılı oldu.
+
+**Güvenlik notu:** İlk PostgreSQL kullanıcısı yönetici yetkilerine sahip olabilir. Gerçek uygulama bağlantısından önce en az yetkili uygulama rolü tasarlanmalıdır.
+
+Henüz otomatik harici yedekleme ve geri yükleme testi kurulmadı.
+
+---
+
+## 5. PROJE KLASÖR YAPISI
+
+```text
+/srv/pdks/
+├── backend/
+│   ├── PDKS.sln
+│   ├── PDKS.Api/
+│   ├── PDKS.Application/
+│   ├── PDKS.Domain/
+│   └── PDKS.Infrastructure/
+├── frontend/
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── vite.config.ts
+│   └── src/
+│       ├── main.tsx
+│       ├── App.tsx
+│       ├── App.css
+│       ├── index.css
+│       └── pages/
+│           └── CompaniesPage.tsx
+├── infrastructure/
+│   ├── compose.yaml
+│   └── .env
+├── tests/
+│   └── PDKS.UnitTests/
+├── docs/
+│   └── PDKS_PROJE_HAFIZASI.md
+└── .gitignore
+```
+
+`infrastructure/.env` gizlidir ve GitHub'a gönderilmez.
+
+---
+
+## 6. BACKEND GELİŞTİRME DURUMU
+
+Tamamlananlar:
+
+- ASP.NET Core 10 Web API oluşturuldu.
+- `PDKS.sln` çözümü oluşturuldu.
+- Dört backend projesi oluşturuldu.
+- Proje referansları yapılandırıldı.
+- `dotnet build PDKS.sln` başarılı.
+- API, `127.0.0.1:5000` adresinde test edildi.
+- SSH port yönlendirmesiyle Windows tarayıcısından API yanıtı alındı.
+- Test sonrasında API kontrollü şekilde durduruldu.
+
+Henüz yapılmayanlar:
+
+- Gerçek PDKS entity modelleri
+- EF Core ve Npgsql kurulumu
+- DbContext
+- İlk migration
+- Firma CRUD API
+- Tenant izolasyonu
+- Kimlik doğrulama ve yetkilendirme
+- Denetim izi altyapısı
+
+ASP.NET Core'un örnek WeatherForecast dosyaları henüz temizlenmedi.
+
+---
+
+## 7. UNIT TEST DURUMU
+
+Test projesi:
+
+`/srv/pdks/tests/PDKS.UnitTests`
+
+Kurulan referanslar:
+
+- UnitTests → Domain
+- UnitTests → Application
+
+Doğrulanan test sonucu:
+
+- Toplam: 1
+- Başarılı: 1
+- Başarısız: 0
+
+Bu test xUnit'in başlangıç testidir. Gerçek PDKS iş kuralları için henüz test yazılmadı.
+
+---
+
+## 8. FRONTEND GELİŞTİRME DURUMU
+
+React + TypeScript + Vite başlangıç projesi oluşturuldu.
+
+Varsayılan Vite ekranı kaldırılarak PDKS yönetim paneli hazırlandı.
+
+Mevcut tasarım:
+
+- Koyu lacivert sol menü
+- PDKS logosu
+- Üst başlık alanı
+- Açık renkli içerik bölgesi
+- Aktif menü vurgusu
+- Tablet ve mobil uyumlu temel CSS
+- Geliştirme ortamı göstergesi
+
+React Router kuruldu.
+
+Mevcut sayfa adresleri:
+
+| Modül | Adres |
+|---|---|
+| Genel Bakış | `/` |
+| Firmalar | `/firmalar` |
+| Şubeler | `/subeler` |
+| Departmanlar | `/departmanlar` |
+| Personeller | `/personeller` |
+| Cihazlar | `/cihazlar` |
+| Vardiyalar | `/vardiyalar` |
+| Puantaj | `/puantaj` |
+| Raporlar | `/raporlar` |
+| Ayarlar | `/ayarlar` |
+
+Menü adresleri çalışıyor.
+
+Henüz gerçek modüllere dönüştürülmeyen sayfalar ortak geliştirme aşaması bileşenini kullanıyor.
+
+### Tarayıcı erişimi
+
+React geliştirme sunucusu:
+
+`http://localhost:5173`
+
+Windows tarayıcısından VS Code SSH port yönlendirmesiyle erişildi.
+
+Geliştirme portları doğrudan internete açılmadı.
+
+---
+
+## 9. FİRMA YÖNETİMİ — SON TAMAMLANAN GELİŞTİRME
+
+19 Ekim 2026 itibarıyla ilk bağımsız Firma Yönetimi sayfası oluşturuldu.
+
+Yeni dosya:
+
+`/srv/pdks/frontend/src/pages/CompaniesPage.tsx`
+
+Güncellenen dosya:
+
+`/srv/pdks/frontend/src/App.tsx`
+
+Tamamlanan işlemler:
+
+- Firma Yönetimi için bağımsız React bileşeni oluşturuldu.
+- `/firmalar` adresi bu bileşene bağlandı.
+- Mevcut yönetim paneli tasarımı korundu.
+- Sol menüde Firmalar seçimi çalışıyor.
+- Firma Yönetimi başlığı ve açıklaması görüntüleniyor.
+- Henüz API/veritabanı bağlantısı olmadığı açıkça belirtiliyor.
+
+Doğrulamalar:
+
 - `npm run build` başarılı.
-- Frontend Git commit'i: `5fcf51a`.
-- `5fcf51a` commit'i GitHub özel deposundaki `main` dalına başarıyla gönderildi.
-- Henüz gerçek PDKS ekranları, EF Core bağlantısı ve veritabanı tabloları geliştirilmedi.
-- Swap ve otomatik harici veritabanı yedeklemesi henüz kurulmadı.
+- Vite 8.3.4 ile 94 modül işlendi.
+- Derleme süresi 332 ms.
+- `/firmalar` sayfası Windows tarayıcısında görüntülendi.
+- Ekran görüntüsüyle tasarım doğrulandı.
 
-**Sıradaki aşama:** React başlangıç ekranını gerçek PDKS yönetim paneline dönüştürmek; ardından frontend/backend entegrasyonu ve PostgreSQL veri modellerine geçmek.
+Git commit:
 
-10. Güncel ilerleme — 16 Ekim 2026
+`4f56560` — `feat: create standalone company management page`
 
-Tamamlanan geliştirmeler
+GitHub `main` dalına push başarılı.
 
-ASP.NET Core 10 dört katmanlı backend mimarisi oluşturuldu.
+**Önemli:** Firma Yönetimi'nin yalnızca bağımsız sayfa iskeleti hazırdır. Firma ekleme, listeleme, düzenleme, pasifleştirme ve gerçek veri işlemleri henüz geliştirilmedi.
 
-PDKS.Api, PDKS.Application, PDKS.Domain, PDKS.Infrastructure projeleri PDKS.sln çözümünde mevcut.
+---
 
-Katmanlar arası proje referansları kuruldu ve derleme başarılı.
+## 10. GIT VE GITHUB
 
-xUnit test projesi tests/PDKS.UnitTests altında oluşturuldu.
+GitHub özel deposu:
 
-Test projesi Domain ve Application katmanlarına bağlandı.
+`https://github.com/burakparmaksiz/pdks`
 
-dotnet test PDKS.sln başarılı: 1 test geçti, 0 test başarısız.
+Remote:
 
-React + TypeScript frontend, Vite 8.3.4 ve Oxlint ile /srv/pdks/frontend altında oluşturuldu.
+`git@github.com:burakparmaksiz/pdks.git`
 
-Node.js v24.22.0 ve npm 11.19.1 kullanılıyor.
+Ana dal:
 
-React arayüzü VS Code SSH port yönlendirmesiyle Windows tarayıcısından açıldı.
+`main`
 
-npm run build başarılı.
+Son doğrulanan commit:
 
-GitHub özel deposu: burakparmaksiz/pdks.
+`4f56560`
 
-Son Git commit'i: 5fcf51a — feat: initialize React TypeScript frontend.
+Push işlemi başarılı.
 
-5fcf51a commit'i GitHub main dalına başarıyla gönderildi.
+Önemli commit geçmişi:
 
-Henüz tamamlanmayanlar
+| Commit | Açıklama |
+|---|---|
+| `cf15fba` | İlk Docker ve Git altyapısı |
+| `85337d3` | Dört katmanlı backend |
+| `4cf2192` | xUnit test altyapısı |
+| `5fcf51a` | React frontend |
+| `8180872` | Proje hafızası |
+| `bac107d` | PDKS yönetim paneli |
+| `a347be5` | Panel hafızası güncellemesi |
+| `39a58d0` | React Router |
+| `3891e92` | React Router ve tam dosya kuralı hafızası |
+| `4f56560` | Bağımsız Firma Yönetimi sayfası |
 
-React başlangıç sayfası henüz gerçek PDKS yönetim paneline dönüştürülmedi.
+Sunucuda GitHub erişimi ayrı ve parola korumalı SSH anahtarı üzerinden sağlanıyor.
 
-EF Core 10, Npgsql, migration ve PostgreSQL uygulama bağlantısı kurulmadı.
+Özel SSH anahtarı kesinlikle paylaşılmayacak.
 
-Firma, şube, departman, personel ve vardiya modelleri henüz oluşturulmadı.
+---
 
-Kimlik doğrulama ve yetkilendirme sistemi henüz kurulmadı.
+## 11. HENÜZ TAMAMLANMAYAN ÖNEMLİ İŞLER
 
-Otomatik harici PostgreSQL yedeklemesi ve kurtarma testi yapılmadı.
+- Firma Yönetimi veri modelinin tasarlanması
+- Firma/tenant kavramlarının ve izolasyon sınırlarının netleştirilmesi
+- Firma oluşturma, listeleme ve güncelleme API işlemleri
+- EF Core 10 ve Npgsql
+- Veritabanı migration yapısı
+- React ve ASP.NET Core API bağlantısı
+- Kullanıcı oturumları ve rol bazlı yetkilendirme
+- Şube ve departman modülleri
+- Personel yönetimi
+- Cihaz entegrasyonları
+- Vardiya ve çalışma süresi hesaplama motoru
+- Puantaj işlemleri
+- Denetim kayıtları
+- Gerçek iş kuralı testleri
+- HTTPS ve canlı yayın altyapısı
+- Harici otomatik yedekleme ve geri yükleme testi
+- KVKK gereksinimlerinin tamamlanması
 
-HTTPS ve canlı yayın yapılandırması tamamlanmadı.
+**Gerçek personel verisi kullanılmadan önce güvenlik, HTTPS ve yedekleme gereksinimleri karşılanmalıdır.**
 
-Swap henüz oluşturulmadı.
+---
 
-Sıradaki geliştirme
+## 12. SIRADAKİ GELİŞTİRME
 
-Güncel proje hafızasını GitHub'a kaydet.
+İlk hedef: **Firma Yönetimi modülünün gerçek altyapısını geliştirmek.**
 
-React başlangıç ekranını temizle ve PDKS arayüzünün temel yapısını oluştur.
+Önerilen sıra:
 
-Frontend ile ASP.NET Core API arasındaki geliştirme bağlantısını yapılandır.
+1. Firma ve tenant kavramlarını netleştir.
+2. Domain katmanında firma veri modelini tasarla.
+3. İş kuralları ve doğrulama testlerini hazırla.
+4. EF Core 10 ve Npgsql altyapısını oluştur.
+5. Güvenli PostgreSQL bağlantısı ve migration yapısını hazırla.
+6. Firma Yönetimi API işlemlerini geliştir.
+7. React Firma Yönetimi ekranını gerçek API'ye bağla.
+8. Testleri tamamla ve GitHub'a kaydet.
 
-PostgreSQL için güvenli uygulama rolü ve EF Core altyapısını kur.
+Bütün aşamalar tek tek ve kullanıcı doğrulamasıyla yürütülecek.
 
-Firma, şube, departman ve personel modüllerini geliştirmeye başla.
+---
 
-Çalışma kuralı: Tamamlanan kurulumları tekrarlama. Komutları tek tek ver, kullanıcıdan sonuç almadan sonraki adıma geçme. Maaş ve bordro geliştirme.
+## 13. ZORUNLU ÇALIŞMA KURALLARI
 
-11. PDKS Yönetim Paneli — 16 Ekim 2026
+### Tam dosya kodu
 
-Tamamlanan işlemler
+**En küçük kod değişikliğinde bile değiştirilecek dosyanın tamamı verilmelidir.**
 
-React + TypeScript + Vite üzerinde ilk PDKS yönetim paneli oluşturuldu.
+- Yalnızca snippet veya diff verilmez.
+- Dosyanın tam yolu belirtilir.
+- Eksiksiz, güncel kod paylaşılır.
+- Kullanıcı `Ctrl + A`, `Ctrl + V`, `Ctrl + S` ile dosyayı değiştirebilir.
+- Birden fazla dosya değişecekse tek tek ilerlenir.
+- Mevcut dosya içeriği bilinmiyorsa önce incelenir.
+- Mevcut çalışan tasarım ve kod korunur.
 
-frontend/src/App.tsx dosyası Vite başlangıç ekranından PDKS yönetim paneline dönüştürüldü.
+### Tek adımda ilerleme
 
-frontend/src/App.css ile koyu lacivert sol menü, üst başlık, içerik alanı ve mobil uyumlu temel görünüm oluşturuldu.
+- Her seferinde yalnızca bir küçük işlem verilir.
+- Kullanıcıdan terminal çıktısı veya onay beklenir.
+- Sonuç doğrulanmadan sonraki aşamaya geçilmez.
+- Daha önce tamamlanan kurulumlar tekrar yaptırılmaz.
 
-frontend/src/index.css genel uygulama stilleri için düzenlendi.
+### Güvenlik
 
-Genel Bakış, Firmalar, Şubeler, Departmanlar, Personeller, Cihazlar, Vardiyalar, Puantaj, Raporlar ve Ayarlar menüleri eklendi.
+- PostgreSQL internete açılmaz.
+- Geliştirme erişiminde SSH port yönlendirmesi kullanılır.
+- Gizli bilgiler GitHub'a gönderilmez.
+- Veri silen işlemlerden önce açık onay alınır.
+- Tenant izolasyonu ve yetkilendirme önceliklidir.
+- Maaş ve bordro geliştirilmez.
 
-Menü seçimi React state üzerinden çalışıyor; henüz gerçek sayfa yönlendirmesi bulunmuyor.
+### Test ve hafıza
 
-Arayüz Windows tarayıcısında VS Code SSH port yönlendirmesi üzerinden başarıyla görüntülendi.
+- Değişiklikler uygun derleme ve testlerle doğrulanır.
+- Git commit ve push sonuçları kontrol edilir.
+- Önemli kilometre taşları proje hafızasına işlenir.
+- Eski ve yeni bilgiler arasında çelişki bırakılmaz.
 
-npm run build başarılı.
+---
 
-Git commit: bac107d — feat: create PDKS admin dashboard layout.
+## 14. YENİ SOHBETTE DEVAM TALİMATI
 
-bac107d commit'i GitHub özel deposundaki main dalına başarıyla gönderildi.
+Bu PDKS projesinin en güncel hafıza belgesini oku.
 
-Henüz yapılmayanlar
+Ubuntu, Docker, PostgreSQL, .NET, Node.js, GitHub, React, React Router ve xUnit kurulumlarını tekrarlama.
 
-Gerçek PDKS sayfaları ve formları oluşturulmadı.
+Son doğrulanan GitHub commit'i `4f56560` ve push başarılı.
 
-React Router kurulmadı.
+ASP.NET Core 10 dört katmanlı backend hazır. React yönetim paneli ve bağımsız `/firmalar` sayfası çalışıyor.
 
-Frontend ile ASP.NET Core API bağlantısı kurulmadı.
+EF Core, PostgreSQL uygulama bağlantısı ve gerçek Firma Yönetimi API işlemleri henüz yapılmadı.
 
-EF Core 10 ve PostgreSQL veri modelleri henüz hazırlanmadı.
+Mevcut sistemi koru. Her kod değişikliğinde dosyanın tamamını ver. Tek adım ilerle ve kullanıcı çıktısını bekle.
 
-Kimlik doğrulama, kullanıcı yetkileri ve tenant izolasyonu uygulanmadı.
-
-Gerçek personel verileri kullanılmıyor.
-
-HTTPS, harici yedekleme ve canlı yayın yapılandırması tamamlanmadı.
-
-Sıradaki geliştirme
-
-Menüleri gerçek sayfa yönlendirmelerine dönüştürmek, ortak arayüz bileşenlerini ayırmak ve ilk firma yönetimi modülünün altyapısını hazırlamak.
-
-Güvenlik: Geliştirme portları yalnızca SSH tüneli üzerinden erişilebilir kalmalı. PostgreSQL internete açılmamalı. Maaş ve bordro geliştirilmemeli.
-
-## 12. React Router ve Zorunlu Kod Paylaşım Kuralı — 16 Ekim 2026
-
-### Tamamlanan geliştirmeler
-
-- React Router `react-router` paketi kuruldu.
-- `frontend/src/main.tsx` içerisine `BrowserRouter` eklendi.
-- `frontend/src/App.tsx` içerisinde `NavLink`, `Routes`, `Route` ve `Navigate` kullanılarak gerçek URL tabanlı sayfa yönlendirmeleri oluşturuldu.
-- Genel Bakış, Firmalar, Şubeler, Departmanlar, Personeller, Cihazlar, Vardiyalar, Puantaj, Raporlar ve Ayarlar sayfa adresleri tanımlandı.
-- `frontend/src/App.css` bağlantı stilleri React Router ile uyumlu hâle getirildi.
-- `/personeller` gibi sayfa adresleri Windows tarayıcısında test edildi.
-- `npm run build` başarıyla tamamlandı.
-- Git commit: `39a58d0` — `feat: implement PDKS dashboard routing`.
-- `39a58d0` commit'i GitHub özel deposundaki `main` dalına başarıyla gönderildi.
-
-### ZORUNLU — Kod paylaşım ve geliştirme kuralı
-
-**Kullanıcının açık talimatı: En küçük kod değişikliğinde bile ilgili dosyanın eksiksiz ve güncel kodu verilmelidir.**
-
-- Yalnızca değişen satırları, kod parçalarını veya diff gösterme.
-- Değiştirilecek dosyanın tam yolunu belirt.
-- Dosyanın bütün içeriğini, çalışmaya hazır son sürümüyle paylaş.
-- Kullanıcı `Ctrl + A` ve `Ctrl + V` yaparak dosyanın tamamını değiştirebilmeli.
-- Birden fazla dosya değişecekse dosyaları ayrı ayrı ve sırayla ver.
-- Her adımın sonucunu kullanıcıdan almadan sonraki adıma geçme.
-- Mevcut çalışan kodları ve tasarımı gereksiz yere bozma.
-- Kod değişikliklerinden sonra derleme veya uygun testleri yaptır.
-- Önemli geliştirmeler tamamlandığında proje hafızasını güncelle.
-- Maaş ve bordro geliştirme.
-
-### Sıradaki geliştirme
-
-React sayfalarını ayrı bileşenlere ayırmak ve ilk gerçek Firma Yönetimi modülünü geliştirmeye başlamak. Backend tarafında EF Core 10, PostgreSQL bağlantısı, yetki ayrımı ve veritabanı modelleri henüz oluşturulmadı.
+**Sıradaki hedef: Firma Yönetimi için güvenli domain modeli ve gerçek uygulama altyapısı.**
