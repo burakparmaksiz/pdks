@@ -1,5 +1,6 @@
 
 import { NavLink, Route, Routes, Navigate } from 'react-router'
+import CompaniesPage from './pages/CompaniesPage'
 import './App.css'
 
 const menuItems = [
@@ -90,13 +91,18 @@ function App() {
 
       <main className="main-content">
         <Routes>
-          {menuItems.map((item) => (
-            <Route
-              key={item.path}
-              path={item.path}
-              element={<Page title={item.title} />}
-            />
-          ))}
+          <Route path="/firmalar" element={<CompaniesPage />} />
+
+          {menuItems
+            .filter((item) => item.path !== '/firmalar')
+            .map((item) => (
+              <Route
+                key={item.path}
+                path={item.path}
+                element={<Page title={item.title} />}
+              />
+            ))}
+
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
