@@ -1,11 +1,11 @@
 # PDKS — Güncel Proje Hafızası
 
-**Son güncelleme:** 19 Ekim 2026  
+**Son güncelleme:** 20 Ekim 2026  
 **Proje:** Hibrit Personel Devam Kontrol Sistemi  
-**Durum:** Temel geliştirme ortamı, Firma Yönetimi sayfası, Tenant–Company Domain modelleri ve 19 başarılı test hazır  
+**Durum:** Temel geliştirme ortamı, Firma Yönetimi sayfası, Tenant–Company Domain modelleri, EF Core DbContext ve 23 başarılı test hazır  
 **GitHub:** `burakparmaksiz/pdks` (Private)  
 **Dal:** `main`  
-**Son doğrulanan commit:** `5f0bf77`  
+**Son doğrulanan commit:** `1f44339`  
 **GitHub push:** Başarılı
 
 ---
@@ -42,7 +42,7 @@ Puantaj yalnızca personelin çalışma sürelerini ve devam durumunu hesaplayac
 - C#
 - .NET SDK 10.0.112
 - Dört katmanlı modüler monolit mimarisi
-- Entity Framework Core 10 ve Npgsql planlandı; henüz kurulmadı
+- Entity Framework Core `10.0.12` ve Npgsql EF Core sağlayıcısı `10.0.0` kuruldu; backend derlemesi başarılı
 
 Backend projeleri:
 
@@ -171,6 +171,8 @@ Henüz otomatik harici yedekleme ve geri yükleme testi kurulmadı.
 │   │       ├── Tenant.cs
 │   │       └── Company.cs
 │   └── PDKS.Infrastructure/
+│       └── Persistence/
+│           └── PdksDbContext.cs
 ├── frontend/
 │   ├── package.json
 │   ├── package-lock.json
@@ -187,9 +189,12 @@ Henüz otomatik harici yedekleme ve geri yükleme testi kurulmadı.
 │   └── .env
 ├── tests/
 │   └── PDKS.UnitTests/
-│       └── Domain/
-│           ├── TenantTests.cs
-│           └── CompanyTests.cs
+│       ├── Domain/
+│       │   ├── TenantTests.cs
+│       │   └── CompanyTests.cs
+│       ├── Infrastructure/
+│       │   └── PdksDbContextModelTests.cs
+│       └── PDKS.UnitTests.csproj
 ├── docs/
 │   └── PDKS_PROJE_HAFIZASI.md
 └── .gitignore
@@ -216,13 +221,18 @@ Tamamlananlar:
 - Bir tenant altında birden fazla firma bulunması mimari kararı onaylandı.
 - `Company.TenantId` ile firma–tenant bağı model seviyesinde kuruldu.
 - Tenant ve Company modelleri .NET 10 ile başarıyla derlendi.
+- `PDKS.Infrastructure.csproj` dosyasına EF Core 10 ve Npgsql paketleri eklendi.
+- `PDKS.Infrastructure/Persistence/PdksDbContext.cs` oluşturuldu; `Tenants` ve `Companies` DbSet'leri tanımlandı.
+- `tenants` ve `companies` tablo eşlemeleri, gerekli alanlar, uzunluk sınırları ve benzersiz indeksler model üzerinde yapılandırıldı.
+- `Company.TenantId` yabancı anahtarı ve `DeleteBehavior.Restrict` tanımlandı.
+- Güncel `dotnet build PDKS.sln` başarılı (5/5 proje); EF Core model testleri de başarılı.
 
 Henüz yapılmayanlar:
 
 - Diğer gerçek PDKS entity modelleri
-- EF Core ve Npgsql kurulumu
-- DbContext
-- İlk migration
+- PostgreSQL için ilk migration oluşturma ve uygulama
+- Güvenli veritabanı bağlantısı ve en az yetkili uygulama rolü
+- EF Core model kısıtlarının PostgreSQL üzerinde uygulanıp doğrulanması
 - Firma CRUD API
 - Tenant izolasyonu
 - Kimlik doğrulama ve yetkilendirme
@@ -242,17 +252,18 @@ Kurulan referanslar:
 
 - UnitTests → Domain
 - UnitTests → Application
+- UnitTests → Infrastructure (EF Core model testleri için)
 
 Doğrulanan test sonucu:
 
-- Toplam: 19
-- Başarılı: 19
+- Toplam: 23
+- Başarılı: 23
 - Başarısız: 0
 - Atlanan: 0
 - Son doğrulanan komut: `cd /srv/pdks/backend && dotnet test PDKS.sln`
-- Son test süresi: 2,0 saniye; derleme başarılı
+- Son test süresi: 3,3 saniye; komutun toplam süresi 6,6 saniye
 
-Testler xUnit başlangıç testini ve Tenant–Company modellerinin temel iş kurallarını kapsar. `TenantTests.cs` (8 test) ve `CompanyTests.cs` (10 test) eklendi. Firma/tenant kodlarının veritabanında benzersizliği, veri erişim izolasyonu ve yetkilendirme henüz test edilmedi.
+Testler xUnit başlangıç testini, Tenant–Company modellerinin temel iş kurallarını ve EF Core model yapılandırmasını kapsar. `TenantTests.cs` (8 test), `CompanyTests.cs` (10 test) ve `PdksDbContextModelTests.cs` (4 test) mevcuttur. Yeni model testleri PostgreSQL bağlantısı açmadan entity kayıtlarını, benzersiz indeks metadata'sını ve firma–tenant yabancı anahtarının `Restrict` silme davranışını doğrular. Veritabanında kısıtların gerçekten uygulanması, tenant veri erişim izolasyonu ve yetkilendirme henüz test edilmedi.
 
 ---
 
@@ -360,15 +371,38 @@ Test dosyaları:
 - `/srv/pdks/tests/PDKS.UnitTests/Domain/TenantTests.cs`
 - `/srv/pdks/tests/PDKS.UnitTests/Domain/CompanyTests.cs`
 
-**Doğrulama:** 19/19 test başarılı (`dotnet test PDKS.sln`). `dotnet build PDKS.sln` beş projenin tamamında başarılı.
+**Doğrulama:** Domain aşamasında 19/19 test, güncel durumda EF Core model testleriyle birlikte 23/23 test başarılı (`dotnet test PDKS.sln`). `dotnet build PDKS.sln` beş projenin tamamında başarılı.
 
-**Güvenlik sınırı:** `TenantId` alanı tek başına veri izolasyonu sağlamaz. Tenant'a göre yetkilendirme, güvenli sorgu kapsamı, veritabanı yabancı anahtarları ve firma kodu için tenant başına benzersizlik kısıtı henüz uygulanmadı. Modeller henüz PostgreSQL tablolarına eşlenmedi.
+**Güvenlik sınırı:** `TenantId` alanı tek başına veri izolasyonu sağlamaz. Tenant'a göre yetkilendirme ve güvenli sorgu kapsamı henüz uygulanmadı. Veritabanı yabancı anahtarı ve tenant başına firma kodu benzersizliği EF Core modelinde tanımlandı ve metadata testleriyle doğrulandı; PostgreSQL tablolarına henüz migration uygulanmadı.
 
 **Git commit:** `5f0bf77` — `feat: add tenant and company domain models with unit tests`. GitHub `main` dalına push doğrulandı.
 
 ---
 
-## 11. GIT VE GITHUB
+## 11. EF CORE VERİ ERİŞİMİ — TAMAMLANAN AŞAMA
+
+**EF Core sürümü:** `Microsoft.EntityFrameworkCore 10.0.12`  
+**PostgreSQL sağlayıcısı:** `Npgsql.EntityFrameworkCore.PostgreSQL 10.0.0`
+
+Oluşturulan dosya:
+
+- `/srv/pdks/backend/PDKS.Infrastructure/Persistence/PdksDbContext.cs`
+
+`PdksDbContext` üzerinde `Tenants` ve `Companies` tanımlandı. EF Core modelinde `tenants` ve `companies` tablo adları, gerekli alanlar, isim/kod uzunluk sınırları, global tenant kodu benzersizliği, `(TenantId, Code)` firma benzersizliği, firma–tenant yabancı anahtarı ve `DeleteBehavior.Restrict` bulunur.
+
+Test değişiklikleri:
+
+- `/srv/pdks/tests/PDKS.UnitTests/PDKS.UnitTests.csproj` dosyasına Infrastructure proje referansı eklendi.
+- `/srv/pdks/tests/PDKS.UnitTests/Infrastructure/PdksDbContextModelTests.cs` dosyasında dört metadata testi yazıldı.
+- Testler veritabanına bağlanmadan çalıştırıldı ve 23/23 test başarılı oldu.
+
+**Güvenlik ve kapsam:** EF Core modelinin doğrulanmış olması PostgreSQL şemasının oluşturulduğu veya tenant izolasyonunun uygulandığı anlamına gelmez. DbContext henüz API servislerine bağlanmadı, gerçek PostgreSQL bağlantısı veya migration yapılmadı. Gerçek personel verisi kullanılmayacak.
+
+**Commit geçmişi:** `9786ad4` — EF Core/Npgsql paketleri; `1f44339` — DbContext, model eşlemeleri ve testler. Her iki commit'in GitHub `main` dalına push işlemi doğrulandı.
+
+---
+
+## 12. GIT VE GITHUB
 
 GitHub özel deposu:
 
@@ -384,7 +418,7 @@ Ana dal:
 
 Son doğrulanan commit:
 
-`5f0bf77`
+`1f44339`
 
 Push işlemi başarılı.
 
@@ -404,6 +438,9 @@ Push işlemi başarılı.
 | `4f56560` | Bağımsız Firma Yönetimi sayfası |
 | `8be6ba1` | Proje hafızasının birleştirilip güncellenmesi |
 | `5f0bf77` | Tenant ve Company Domain modelleri, 18 Domain testi |
+| `1d0e07c` | Tenant–Company ilerlemesi için proje hafızası güncellemesi |
+| `9786ad4` | EF Core 10 ve Npgsql paketleri |
+| `1f44339` | DbContext, EF Core model eşlemeleri ve 4 metadata testi |
 
 Sunucuda GitHub erişimi ayrı ve parola korumalı SSH anahtarı üzerinden sağlanıyor.
 
@@ -411,12 +448,12 @@ Sunucuda GitHub erişimi ayrı ve parola korumalı SSH anahtarı üzerinden sağ
 
 ---
 
-## 12. HENÜZ TAMAMLANMAYAN ÖNEMLİ İŞLER
+## 13. HENÜZ TAMAMLANMAYAN ÖNEMLİ İŞLER
 
-- Firma/Tenant modellerinin EF Core eşlemeleri, tenant bazlı benzersizlik kısıtları ve güvenli veri izolasyonunun uygulanması
+- EF Core modelinde tanımlanan kısıtların migration ile PostgreSQL üzerinde uygulanması ve doğrulanması
+- Tenant veri erişim izolasyonu, güvenli sorgu kapsamı ve yetkilendirme
 - Firma oluşturma, listeleme ve güncelleme API işlemleri
-- EF Core 10 ve Npgsql
-- Veritabanı migration yapısı
+- Güvenli PostgreSQL uygulama rolü, bağlantı stratejisi ve migration yapısı
 - React ve ASP.NET Core API bağlantısı
 - Kullanıcı oturumları ve rol bazlı yetkilendirme
 - Şube ve departman modülleri
@@ -434,25 +471,25 @@ Sunucuda GitHub erişimi ayrı ve parola korumalı SSH anahtarı üzerinden sağ
 
 ---
 
-## 13. SIRADAKİ GELİŞTİRME
+## 14. SIRADAKİ GELİŞTİRME
 
 İlk hedef: **Firma Yönetimi modülünün gerçek altyapısını geliştirmek.**
 
 Önerilen sıra:
 
-1. Mevcut Tenant/Company modellerini ve 19/19 test sonucunu temel al.
-2. EF Core 10 ve Npgsql için paket ve DbContext tasarımını güvenlik odaklı hazırla.
-3. Tenant ve Company eşlemelerini, tenant başına benzersizlik kısıtlarını ve ilişkileri oluştur.
-4. En az yetkili PostgreSQL uygulama rolünü, güvenli bağlantıyı ve migration stratejisini hazırla.
-5. Tenant kapsamlı yetkilendirme ve Firma Yönetimi API işlemlerini geliştir.
-6. React Firma Yönetimi ekranını gerçek API'ye bağla.
-7. İş kuralları ve izolasyon testlerini çalıştır; GitHub ve proje hafızasını güncelle.
+1. Mevcut DbContext ve 23/23 başarılı test sonucunu temel al; kurulumları tekrarlama.
+2. PostgreSQL yetki modelini ve migration için ayrı, kontrollü erişim stratejisini belirle.
+3. EF Core migration araçlarının sürümünü ve çalışma ortamını doğrula.
+4. İlk migration dosyalarını oluşturup SQL içeriğini veritabanına uygulamadan önce incele.
+5. Tenant izolasyonu, kimlik doğrulama ve yetkilendirmeyi güvenli biçimde geliştir.
+6. Onay ve güvenlik doğrulamasından sonra şemayı test verileriyle uygula; kısıtları test et.
+7. Firma Yönetimi API'sini ve React bağlantısını geliştir; GitHub ve hafızayı güncelle.
 
 Bütün aşamalar tek tek ve kullanıcı doğrulamasıyla yürütülecek.
 
 ---
 
-## 14. ZORUNLU ÇALIŞMA KURALLARI
+## 15. ZORUNLU ÇALIŞMA KURALLARI
 
 ### Tam dosya kodu
 
@@ -491,18 +528,18 @@ Bütün aşamalar tek tek ve kullanıcı doğrulamasıyla yürütülecek.
 
 ---
 
-## 15. YENİ SOHBETTE DEVAM TALİMATI
+## 16. YENİ SOHBETTE DEVAM TALİMATI
 
 Bu PDKS projesinin en güncel hafıza belgesini oku.
 
 Ubuntu, Docker, PostgreSQL, .NET, Node.js, GitHub, React, React Router ve xUnit kurulumlarını tekrarlama.
 
-Son doğrulanan GitHub commit'i `5f0bf77` ve push başarılı. `Tenant.cs`, `Company.cs`, `TenantTests.cs`, `CompanyTests.cs` oluşturuldu; 19/19 test geçti.
+Son doğrulanan GitHub commit'i `1f44339` ve push başarılı. `Tenant.cs`, `Company.cs`, `PdksDbContext.cs`, Domain testleri ve EF Core metadata testleri hazır; 23/23 test geçti.
 
 ASP.NET Core 10 dört katmanlı backend hazır. React yönetim paneli ve bağımsız `/firmalar` sayfası çalışıyor.
 
-EF Core, PostgreSQL uygulama bağlantısı ve gerçek Firma Yönetimi API işlemleri henüz yapılmadı.
+EF Core 10 ve Npgsql kurulu, DbContext ile model eşlemeleri hazır. PostgreSQL migration, uygulama bağlantısı, tenant izolasyonu ve gerçek Firma Yönetimi API işlemleri henüz yapılmadı.
 
 Mevcut sistemi koru. Her kod değişikliğinde dosyanın tamamını ver. Tek adım ilerle ve kullanıcı çıktısını bekle.
 
-**Sıradaki hedef: EF Core 10/Npgsql ve güvenli, tenant izolasyonlu veritabanı altyapısı.**
+**Sıradaki hedef: Güvenli PostgreSQL erişim ve migration stratejisi; tenant izolasyonu tamamlanmadan gerçek personel verisi kullanma.**
