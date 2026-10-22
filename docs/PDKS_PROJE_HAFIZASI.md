@@ -1,36 +1,22 @@
 # PDKS — Güncel Proje Hafızası
 
-**Son güncelleme:** 20 Ekim 2026  
+**Son güncelleme:** 22 Ekim 2026  
 **Proje:** Hibrit Personel Devam Kontrol Sistemi  
-**Durum:** Temel geliştirme ortamı, Firma Yönetimi sayfası, Tenant–Company Domain modelleri, EF Core DbContext ve 23 başarılı test hazır  
+**Durum:** Temel geliştirme ortamı, Firma Yönetimi sayfa iskeleti, Tenant–Company Domain modelleri, EF Core veritabanı şeması ve RLS ilk aşaması hazır; 23/23 birim testi başarılı  
 **GitHub:** `burakparmaksiz/pdks` (Private)  
 **Dal:** `main`  
-**Son doğrulanan commit:** `1f44339`  
-**GitHub push:** Başarılı
+**Son doğrulanan ve GitHub'a gönderilen commit:** `86d293a` — `build: add local EF Core migration tool`  
+**22 Ekim 2026 çalışmaları:** Henüz commit/push yapılmadı; aşağıdaki yeni migration ve proje dosyaları Git çalışma alanında bekliyor.
 
 ---
 
-## 1. PROJE AMACI
+## 1. PROJE AMACI VE KAPSAM
 
 Türkiye'deki işletmeler için profesyonel, güvenli, çok firmalı ve hibrit bir Personel Devam Kontrol Sistemi (PDKS) geliştirilmektedir.
 
-Geliştirilecek modüller:
+Planlanan modüller: tenant/firma, şube, departman, personel, cihaz ve entegrasyon, kart/PIN eşleştirme, giriş-çıkış, vardiya, izin, devamsızlık, günlük/aylık puantaj, raporlar ve denetim izi.
 
-- Firma ve tenant yönetimi
-- Şube yönetimi
-- Departman yönetimi
-- Personel yönetimi
-- Cihaz yönetimi ve entegrasyonları
-- Kart ve PIN eşleştirme
-- Giriş-çıkış kayıtları
-- Vardiya yönetimi
-- İzin ve devamsızlık
-- Günlük ve aylık puantaj
-- Raporlama ve denetim kayıtları
-
-**Kesinlikle kapsam dışı:** Maaş, ücret, bordro, vergi, SGK ve ödeme hesaplamaları.
-
-Puantaj yalnızca personelin çalışma sürelerini ve devam durumunu hesaplayacaktır.
+**Kesinlikle kapsam dışı:** Maaş, ücret, bordro, vergi, SGK ve ödeme hesaplamaları. Puantaj yalnızca çalışma süresi ve devam durumuna ilişkindir.
 
 ---
 
@@ -38,508 +24,338 @@ Puantaj yalnızca personelin çalışma sürelerini ve devam durumunu hesaplayac
 
 ### Backend
 
-- ASP.NET Core 10
-- C#
-- .NET SDK 10.0.112
-- Dört katmanlı modüler monolit mimarisi
-- Entity Framework Core `10.0.12` ve Npgsql EF Core sağlayıcısı `10.0.0` kuruldu; backend derlemesi başarılı
-
-Backend projeleri:
-
-- `PDKS.Api`
-- `PDKS.Application`
-- `PDKS.Domain`
-- `PDKS.Infrastructure`
-
-Kurulan bağımlılıklar:
-
-- Application → Domain
-- Infrastructure → Application
-- API → Application
-- API → Infrastructure
-
-Domain katmanı bağımsızdır.
+- ASP.NET Core 10 / C# / .NET SDK `10.0.112`.
+- Dört katmanlı modüler monolit: `PDKS.Api`, `PDKS.Application`, `PDKS.Domain`, `PDKS.Infrastructure`.
+- Bağımlılıklar: Application → Domain; Infrastructure → Application; API → Application ve Infrastructure. Domain bağımsızdır.
+- EF Core `10.0.12`; Npgsql EF Core sağlayıcısı `10.0.0`; EF Core Design `10.0.12`.
+- `Microsoft.EntityFrameworkCore.Relational` API ve UnitTests projelerinde doğrudan `10.0.12` olarak tanımlandı; `MSB3277` çakışması giderildi.
+- Yerel `dotnet-ef` aracı `10.0.12`, `/srv/pdks/dotnet-tools.json` dosyasında tanımlı.
 
 ### Frontend
 
-- React
-- TypeScript
-- Vite 8.3.4
-- React Router
-- Oxlint
-- Node.js v24.22.0
-- npm 11.19.1
+- React, TypeScript, Vite `8.3.4`, React Router, Oxlint.
+- Node.js `v24.22.0`, npm `11.19.1`.
+- Yönetim paneli ve bağımsız `/firmalar` sayfa iskeleti var; gerçek CRUD/API bağlantısı henüz yok.
 
-### Veritabanı
+### Veritabanı ve çalışma ortamı
 
-- PostgreSQL 17.11
-- Docker Compose
-- Kalıcı Docker volume
-- Özel Docker ağı
-
-### Test ve sürüm kontrolü
-
-- xUnit
-- Git
-- GitHub Private Repository
-- VS Code Remote SSH
+- PostgreSQL `17.11` Docker konteynerinde, Docker Compose ve kalıcı volume ile çalışıyor.
+- Git/GitHub private repo; xUnit; Ubuntu VDS; VS Code Remote SSH.
 
 ---
 
-## 3. VDS SUNUCU BİLGİLERİ
+## 3. VDS VE ERİŞİM GÜVENLİĞİ
 
-**Sağlayıcı:** SistemDC  
-**İşletim sistemi:** Ubuntu 24.04.5 LTS  
-**Sunucu adı:** `pdks-server`  
-**Linux kullanıcısı:** `pdksdev`
+- Sağlayıcı: SistemDC. İşletim sistemi: Ubuntu `24.04.5 LTS`.
+- Sunucu: `pdks-server`; Linux kullanıcısı: `pdksdev`.
+- Kaynaklar: 4 vCPU, yaklaşık 8 GB RAM, 120 GB NVMe SSD.
+- Önceki kaynak kontrolünde yaklaşık 106 GB kullanılabilir disk, 6,8 GiB kullanılabilir RAM ve 0 GB swap görülmüştü; swap henüz kurulmadı.
+- SSH anahtarlı erişim etkin; root SSH girişi ve SSH parola girişi kapalı.
+- UFW etkin; yalnızca gerekli SSH erişimi açık. PostgreSQL portu internete yayınlanmıyor.
+- Geliştirme erişiminde SSH port yönlendirmesi kullanılıyor.
+- `pdksdev` Docker grubuna eklenmedi; yönetim komutları `sudo docker` ile çalıştırılıyor.
+- `.env`, parolalar, token'lar ve SSH özel anahtarları Git'e eklenmeyecek veya sohbet içinde paylaşılmayacak.
+- Docker Engine `29.9.1`, Docker Compose `5.6.0`.
 
-Sunucu kaynakları:
-
-- 4 vCPU
-- Yaklaşık 8 GB RAM
-- 120 GB NVMe SSD
-
-Son doğrulanan kaynak ölçümleri:
-
-- Kullanılabilir disk: yaklaşık 106 GB
-- Kullanılabilir RAM: yaklaşık 6,8 GiB
-- Swap: 0 GB
-
-2 GB swap daha sonra değerlendirilebilir; henüz kurulmadı.
-
-### Tamamlanan güvenlik işlemleri
-
-- SSH anahtar tabanlı erişim çalışıyor.
-- Root SSH girişi kapatıldı.
-- SSH parola ile giriş kapatıldı.
-- UFW güvenlik duvarı etkinleştirildi.
-- Yalnızca gerekli SSH portuna izin verildi.
-- PostgreSQL portu internete açılmadı.
-- `pdksdev` Docker grubuna eklenmedi.
-- Gizli yapılandırma dosyaları Git dışında tutuluyor.
-
-**Önemli:** Tamamlanan sunucu kurulumları tekrar yapılmayacak.
+**Kurulumu doğrulanmış bileşenleri yeniden kurdurma.**
 
 ---
 
-## 4. DOCKER VE POSTGRESQL
+## 4. POSTGRESQL, KONTEYNER VE ROLLER
 
-Docker Engine: `29.9.1`  
-Docker Compose: `5.6.0`  
-PostgreSQL: `17.11`
+- Konteyner: `pdks-postgres`; veritabanı: `pdks`.
+- Compose dosyası: `/srv/pdks/infrastructure/compose.yaml`.
+- Gizli yapılandırma: `/srv/pdks/infrastructure/.env` (Git tarafından yok sayılıyor).
+- PostgreSQL kalıcı Docker volume ve özel `internal` Docker ağı üzerinde çalışıyor; host port yayını yok.
+- Başlangıç/yönetim hesabı ve veritabanı sahibi: `pdks_app`. Bu hesap uygulama bağlantısında kullanılmayacak.
+- `public` şemasının sahibi `pg_database_owner`.
 
-Container adı:
+### En az yetkili rol ayrımı — doğrulandı
 
-`pdks-postgres`
+| Rol | LOGIN | Özellik / görev |
+|---|---|---|
+| `pdks_migrator` | Hayır | Şemada CREATE yetkili, tabloların sahibi; superuser/BYPASSRLS değil |
+| `pdks_migration_login` | Evet | NOINHERIT; `pdks_migrator` rolüne SET TRUE, INHERIT FALSE, ADMIN FALSE |
+| `pdks_runtime` | Hayır | Çalışma zamanı yetki rolü; şemada CREATE yok; superuser/BYPASSRLS değil |
+| `pdks_runtime_login` | Evet | `pdks_runtime` rolünden INHERIT TRUE, SET FALSE, ADMIN FALSE |
 
-Veritabanı:
+- Dört rolün `pdks` veritabanına CONNECT izni var; TEMPORARY izni yok.
+- `REVOKE CONNECT, TEMPORARY ON DATABASE pdks FROM PUBLIC` daha önce uygulandı.
+- `pdks_migration_login` ile parola doğrulamalı bağlantı ve `SET ROLE pdks_migrator` doğrulandı.
+- `pdks_runtime_login` ile parola doğrulamalı bağlantı doğrulandı.
+- Migration hesabı runtime rolüne geçemiyor; görev ayrımı korunuyor.
+- `pdks_migrator` için özel default privilege tanımı bulunmadığı doğrulandı.
+- **Güncel durum:** `pdks_runtime` ve `pdks_runtime_login` hesaplarına `tenants`/`companies` tablolarında SELECT/INSERT/UPDATE/DELETE izni verilmiş değil. Deneme amaçlı SELECT izinleri ROLLBACK ile geri alındı.
+- Gerçek uygulama bağlantı dizesi henüz API'ye bağlanmadı. Parolalar hiçbir kod veya hafıza dosyasına eklenmeyecek.
 
-`pdks`
-
-İlk kurulum veritabanı kullanıcısı:
-
-`pdks_app`
-
-Docker Compose dosyası:
-
-`/srv/pdks/infrastructure/compose.yaml`
-
-Gizli yapılandırma:
-
-`/srv/pdks/infrastructure/.env`
-
-`.env` dosyası Git tarafından yok sayılıyor.
-
-PostgreSQL için son doğrulanan durum `healthy` idi. SQL bağlantı testi başarılı oldu.
-
-**Güvenlik notu:** İlk PostgreSQL kullanıcısı yönetici yetkilerine sahip olabilir. Gerçek uygulama bağlantısından önce en az yetkili uygulama rolü tasarlanmalıdır.
-
-Henüz otomatik harici yedekleme ve geri yükleme testi kurulmadı.
+**Açık riskler:** PostgreSQL konteynerindeki ilk kurulumun yerel/trust bağlantı ayarları ileride sıkılaştırılmalı. Otomatik harici yedekleme ve geri yükleme testi henüz yok. Gerçek veri öncesi HTTPS, KVKK, yedekleme ve erişim kontrolleri tamamlanmalı.
 
 ---
 
-## 5. PROJE KLASÖR YAPISI
+## 5. PROJE KLASÖR YAPISI (İLGİLİ DOSYALAR)
 
 ```text
 /srv/pdks/
 ├── backend/
 │   ├── PDKS.sln
 │   ├── PDKS.Api/
+│   │   ├── PDKS.Api.csproj
+│   │   └── Program.cs
 │   ├── PDKS.Application/
 │   ├── PDKS.Domain/
 │   │   └── Entities/
 │   │       ├── Tenant.cs
 │   │       └── Company.cs
 │   └── PDKS.Infrastructure/
+│       ├── PDKS.Infrastructure.csproj
 │       └── Persistence/
-│           └── PdksDbContext.cs
+│           ├── PdksDbContext.cs
+│           ├── PdksDbContextFactory.cs
+│           └── Migrations/
+│               ├── 20261022193704_InitialTenantCompanySchema.cs
+│               ├── 20261022193704_InitialTenantCompanySchema.Designer.cs
+│               ├── 20261022195338_AddTenantRowLevelSecurity.cs
+│               ├── 20261022195338_AddTenantRowLevelSecurity.Designer.cs
+│               └── PdksDbContextModelSnapshot.cs
 ├── frontend/
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── vite.config.ts
 │   └── src/
-│       ├── main.tsx
 │       ├── App.tsx
-│       ├── App.css
-│       ├── index.css
-│       └── pages/
-│           └── CompaniesPage.tsx
+│       └── pages/CompaniesPage.tsx
 ├── infrastructure/
 │   ├── compose.yaml
-│   └── .env
+│   └── .env                  # Git dışı, gizli
 ├── tests/
 │   └── PDKS.UnitTests/
+│       ├── PDKS.UnitTests.csproj
 │       ├── Domain/
 │       │   ├── TenantTests.cs
 │       │   └── CompanyTests.cs
-│       ├── Infrastructure/
-│       │   └── PdksDbContextModelTests.cs
-│       └── PDKS.UnitTests.csproj
-├── docs/
-│   └── PDKS_PROJE_HAFIZASI.md
-└── .gitignore
+│       └── Infrastructure/PdksDbContextModelTests.cs
+├── docs/PDKS_PROJE_HAFIZASI.md
+└── dotnet-tools.json
 ```
 
-`infrastructure/.env` gizlidir ve GitHub'a gönderilmez.
+---
+
+## 6. DOMAIN VE EF CORE MODELİ
+
+**Mimari karar:** Bir tenant birden fazla firmaya sahip olabilir. Tenant, müşteri/veri erişimi sınırıdır. Firmalar `TenantId` ile tenant'a bağlıdır; şubeler ileride firmalara bağlanacaktır.
+
+- `Tenant` ve `Company`: `Guid Id`, `Name`, `Code`, `IsActive`, `CreatedAtUtc`.
+- `Company` ayrıca `Guid TenantId` içerir.
+- Yeni kayıtlarda boş ad/kod reddedilir; metinler kırpılır, kod büyük harfe çevrilir; boş TenantId reddedilir; zaman UTC tutulur.
+- `PdksDbContext` içinde `Tenants` ve `Companies` DbSet'leri mevcut.
+- PostgreSQL tablo adları: `tenants`, `companies`; `Name` en çok 200, `Code` en çok 50 karakter.
+- `tenants.Code` global benzersiz; `companies` için `(TenantId, Code)` benzersiz.
+- `companies.TenantId` zorunlu yabancı anahtardır; `ON DELETE RESTRICT`.
+- Model kısıtları hem metadata testleriyle hem de üretilen ilk migration SQL'iyle kontrol edildi; ilk migration PostgreSQL'e uygulandı.
+- API'de `PdksDbContext` DI kaydı ve gerçek uygulama bağlantısı **henüz yok**.
+- API'nin mevcut `Program.cs` dosyasında Controller/OpenAPI, HTTPS redirection ve Authorization middleware'i bulunuyor; gerçek authentication yapılandırması henüz yok.
 
 ---
 
-## 6. BACKEND GELİŞTİRME DURUMU
+## 7. EF CORE MIGRATION ALTYAPISI VE UYGULANAN MIGRATION'LAR
 
-Tamamlananlar:
+- Yerel EF Core CLI: `/srv/pdks/dotnet-tools.json`, `dotnet-ef 10.0.12`.
+- Tasarım zamanı fabrikası: `/srv/pdks/backend/PDKS.Infrastructure/Persistence/PdksDbContextFactory.cs`.
+- Factory, gerçek parola içermeyen hayali `pdks_design_time` bağlantı bilgisiyle sadece migration üretimi için DbContext oluşturur. **Bu bağlantı gerçek migration uygulamasında kullanılmamalı.**
+- EF Core Design `10.0.12` Infrastructure ve API projelerinde tanımlı.
+- EF Core CLI ile `dbcontext list` komutu `PDKS.Infrastructure.Persistence.PdksDbContext` sınıfını başarıyla buldu.
 
-- ASP.NET Core 10 Web API oluşturuldu.
-- `PDKS.sln` çözümü oluşturuldu.
-- Dört backend projesi oluşturuldu.
-- Proje referansları yapılandırıldı.
-- `dotnet build PDKS.sln` başarılı.
-- API, `127.0.0.1:5000` adresinde test edildi.
-- SSH port yönlendirmesiyle Windows tarayıcısından API yanıtı alındı.
-- Test sonrasında API kontrollü şekilde durduruldu.
-- `PDKS.Domain/Entities/Tenant.cs` oluşturuldu.
-- `PDKS.Domain/Entities/Company.cs` oluşturuldu.
-- Bir tenant altında birden fazla firma bulunması mimari kararı onaylandı.
-- `Company.TenantId` ile firma–tenant bağı model seviyesinde kuruldu.
-- Tenant ve Company modelleri .NET 10 ile başarıyla derlendi.
-- `PDKS.Infrastructure.csproj` dosyasına EF Core 10 ve Npgsql paketleri eklendi.
-- `PDKS.Infrastructure/Persistence/PdksDbContext.cs` oluşturuldu; `Tenants` ve `Companies` DbSet'leri tanımlandı.
-- `tenants` ve `companies` tablo eşlemeleri, gerekli alanlar, uzunluk sınırları ve benzersiz indeksler model üzerinde yapılandırıldı.
-- `Company.TenantId` yabancı anahtarı ve `DeleteBehavior.Restrict` tanımlandı.
-- Güncel `dotnet build PDKS.sln` başarılı (5/5 proje); EF Core model testleri de başarılı.
+### Migration 1 — `20261022193704_InitialTenantCompanySchema`
 
-Henüz yapılmayanlar:
+- `tenants`, `companies`, `__EFMigrationsHistory` tabloları ve benzersiz indeksler oluşturuldu.
+- Firma–tenant yabancı anahtarı `ON DELETE RESTRICT` ile oluşturuldu.
+- SQL önceden incelendi, konteynere SHA-256 doğrulamasıyla aktarıldı.
+- `pdks_migration_login` oturumunda `SET ROLE pdks_migrator` ile **PostgreSQL'e uygulandı**, `COMMIT` doğrulandı.
+- Oluşturulan üç tablonun sahibi `pdks_migrator`.
 
-- Diğer gerçek PDKS entity modelleri
-- PostgreSQL için ilk migration oluşturma ve uygulama
-- Güvenli veritabanı bağlantısı ve en az yetkili uygulama rolü
-- EF Core model kısıtlarının PostgreSQL üzerinde uygulanıp doğrulanması
-- Firma CRUD API
-- Tenant izolasyonu
-- Kimlik doğrulama ve yetkilendirme
-- Denetim izi altyapısı
+### Migration 2 — `20261022195338_AddTenantRowLevelSecurity`
 
-ASP.NET Core'un örnek WeatherForecast dosyaları henüz temizlenmedi.
+- EF Core migration dosyasında SQL komutlarıyla `tenants` ve `companies` için `ENABLE ROW LEVEL SECURITY` ve `FORCE ROW LEVEL SECURITY` uygulandı.
+- Politikalar: `tenants_tenant_isolation`, `companies_tenant_isolation`; her ikisi `pdks_runtime` rolüne yönelik, `FOR ALL`, `USING` ve `WITH CHECK` içeriyor.
+- `tenants."Id"` veya `companies."TenantId"`, transaction kapsamındaki `app.tenant_id` ile UUID olarak karşılaştırılıyor; eksik/boş bağlamda eşleşen satır yok.
+- SQL önceden incelendi, konteynere aktarılırken SHA-256 doğrulandı (`60314b80ac79799c505057d0443de321dfa8241aec13c5cdf0923fc6781be786`).
+- `pdks_migration_login` → `SET ROLE pdks_migrator` ile **PostgreSQL'e uygulandı**, `COMMIT` doğrulandı.
+- `pg_class`: iki tabloda da `relrowsecurity = t`, `relforcerowsecurity = t`.
+- `pg_policies`: iki politika doğru rol ve koşullarla doğrulandı.
+- `__EFMigrationsHistory` RLS kapsamı dışında; migration kaydı SQL ile eklendi. İkinci kaydın ayrı sonrasında tekrar sorgulanması isteğe bağlı bir doğrulama olarak açık.
+
+**Önemli:** Migration kodu `Down()` ile RLS'yi kapatabilir; geri alma işlemi güvenlik riski taşır ve açık onay gerektirir. RLS politikaları yalnızca rol/oturum değerlerine dayanır; API kimlik doğrulaması olmadan uçtan uca tenant güvenliği sağlanmış sayılmaz.
 
 ---
 
-## 7. UNIT TEST DURUMU
+## 8. POSTGRESQL RLS DAVRANIŞ TESTLERİ — 22 EKİM 2026
 
-Test projesi:
+- `pdks_runtime_login` ile bağlantı test edildi; başlangıçta `companies` tablosuna erişim `permission denied` ile engellendi.
+- Runtime rolüne gerçek/veritabanında kalıcı tablo izinleri **verilmedi**.
+- Yönetim oturumunda **tek transaction** (`BEGIN`) açıldı; `GRANT SELECT ON public.tenants, public.companies TO pdks_runtime` yalnızca bu transaction içinde çalıştırıldı.
+- Aynı transaction içinde iki sentetik tenant ve iki sentetik firma eklendi:
+  - Tenant A: `11111111-1111-4111-8111-111111111111` → RLS Test Company A.
+  - Tenant B: `22222222-2222-4222-8222-222222222222` → RLS Test Company B.
+- `SET LOCAL ROLE pdks_runtime` ile runtime politikası altında sorgu yapıldı.
+- Tenant A bağlamında **1 tenant ve 1 firma** görüldü.
+- Tenant B bağlamında **yalnızca RLS Test Tenant B ve RLS Test Company B** görüldü.
+- `app.tenant_id` boşaltıldığında **0 tenant ve 0 firma** görüldü; `SELECT` için fail-closed davranış doğrulandı.
+- `ROLLBACK` uygulandı; sonrasında `tenant_count=0`, `company_count=0`, runtime SELECT izinleri `f/f` ile **geri alma doğrulandı**.
+- `set_config('app.tenant_id', ..., true)` ayarının transaction sonunda temizlendiği ayrıca doğrulandı.
 
-`/srv/pdks/tests/PDKS.UnitTests`
-
-Kurulan referanslar:
-
-- UnitTests → Domain
-- UnitTests → Application
-- UnitTests → Infrastructure (EF Core model testleri için)
-
-Doğrulanan test sonucu:
-
-- Toplam: 23
-- Başarılı: 23
-- Başarısız: 0
-- Atlanan: 0
-- Son doğrulanan komut: `cd /srv/pdks/backend && dotnet test PDKS.sln`
-- Son test süresi: 3,3 saniye; komutun toplam süresi 6,6 saniye
-
-Testler xUnit başlangıç testini, Tenant–Company modellerinin temel iş kurallarını ve EF Core model yapılandırmasını kapsar. `TenantTests.cs` (8 test), `CompanyTests.cs` (10 test) ve `PdksDbContextModelTests.cs` (4 test) mevcuttur. Yeni model testleri PostgreSQL bağlantısı açmadan entity kayıtlarını, benzersiz indeks metadata'sını ve firma–tenant yabancı anahtarının `Restrict` silme davranışını doğrular. Veritabanında kısıtların gerçekten uygulanması, tenant veri erişim izolasyonu ve yetkilendirme henüz test edilmedi.
+**Test sınırı:** Bu testler `SELECT` RLS filtrelemesini gösterir. `INSERT`, `UPDATE`, `DELETE` RLS izolasyonu henüz test edilmedi. Ayrı bağlantıda gerçek runtime hesabıyla veri içeren senaryo da henüz sınanmadı. PostgreSQL `app.tenant_id` özel ayarı uygulama kullanıcısı tarafından değiştirilebilir; tek başına güvenlik sınırı değildir. API tenant kimliğini kimliği doğrulanmış ve yetkili kullanıcıdan türetmeli; sorgu ve tenant ayarı aynı transaction kapsamında yürütülmelidir. Bağlantı havuzu açısından izolasyon ayrıca test edilmelidir.
 
 ---
 
-## 8. FRONTEND GELİŞTİRME DURUMU
+## 9. UNIT TEST VE DERLEME DURUMU
 
-React + TypeScript + Vite başlangıç projesi oluşturuldu.
+Test projesi: `/srv/pdks/tests/PDKS.UnitTests`.
 
-Varsayılan Vite ekranı kaldırılarak PDKS yönetim paneli hazırlandı.
-
-Mevcut tasarım:
-
-- Koyu lacivert sol menü
-- PDKS logosu
-- Üst başlık alanı
-- Açık renkli içerik bölgesi
-- Aktif menü vurgusu
-- Tablet ve mobil uyumlu temel CSS
-- Geliştirme ortamı göstergesi
-
-React Router kuruldu.
-
-Mevcut sayfa adresleri:
-
-| Modül | Adres |
-|---|---|
-| Genel Bakış | `/` |
-| Firmalar | `/firmalar` |
-| Şubeler | `/subeler` |
-| Departmanlar | `/departmanlar` |
-| Personeller | `/personeller` |
-| Cihazlar | `/cihazlar` |
-| Vardiyalar | `/vardiyalar` |
-| Puantaj | `/puantaj` |
-| Raporlar | `/raporlar` |
-| Ayarlar | `/ayarlar` |
-
-Menü adresleri çalışıyor.
-
-Henüz gerçek modüllere dönüştürülmeyen sayfalar ortak geliştirme aşaması bileşenini kullanıyor.
-
-### Tarayıcı erişimi
-
-React geliştirme sunucusu:
-
-`http://localhost:5173`
-
-Windows tarayıcısından VS Code SSH port yönlendirmesiyle erişildi.
-
-Geliştirme portları doğrudan internete açılmadı.
+- UnitTests → Domain, Application ve Infrastructure referansları mevcut.
+- `TenantTests.cs`: 8 test; `CompanyTests.cs`: 10 test; `PdksDbContextModelTests.cs`: 4 test; 1 başlangıç testi.
+- **Son doğrulama (22 Ekim 2026):** `cd /srv/pdks/backend && dotnet build PDKS.sln` — başarılı, 5 proje, 0 hata/uyarı; 6,1 saniye.
+- **Son doğrulama (22 Ekim 2026):** `cd /srv/pdks/backend && dotnet test PDKS.sln` — 23 toplam, 23 başarılı, 0 başarısız, 0 atlanan; test süresi 4,6 saniye, komut toplamı 8,5 saniye.
+- Testler Domain iş kuralları ve EF Core model metadata'sını kapsıyor. PostgreSQL üzerinde yazma izolasyonu ve API uçtan uca testleri henüz yok.
 
 ---
 
-## 9. FİRMA YÖNETİMİ — SON TAMAMLANAN GELİŞTİRME
+## 10. FRONTEND GELİŞTİRME DURUMU
 
-19 Ekim 2026 itibarıyla ilk bağımsız Firma Yönetimi sayfası oluşturuldu.
+React + TypeScript + Vite başlangıç projesinin yerine PDKS yönetim paneli oluşturuldu.
 
-Yeni dosya:
+- Koyu lacivert sol menü, PDKS logosu, üst başlık, açık renk içerik alanı, aktif menü vurgusu, tablet/mobil uyumlu temel CSS, geliştirme ortamı göstergesi.
+- React Router ile sayfalar: `/`, `/firmalar`, `/subeler`, `/departmanlar`, `/personeller`, `/cihazlar`, `/vardiyalar`, `/puantaj`, `/raporlar`, `/ayarlar`.
+- Henüz gerçek modül olmayan sayfalar geliştirme aşaması bileşeni kullanıyor.
+- Geliştirme adresi `http://localhost:5173`; Windows tarayıcısından SSH port yönlendirmesiyle erişildi. Portlar internete açılmadı.
 
-`/srv/pdks/frontend/src/pages/CompaniesPage.tsx`
+### Firma Yönetimi sayfası
 
-Güncellenen dosya:
-
-`/srv/pdks/frontend/src/App.tsx`
-
-Tamamlanan işlemler:
-
-- Firma Yönetimi için bağımsız React bileşeni oluşturuldu.
-- `/firmalar` adresi bu bileşene bağlandı.
-- Mevcut yönetim paneli tasarımı korundu.
-- Sol menüde Firmalar seçimi çalışıyor.
-- Firma Yönetimi başlığı ve açıklaması görüntüleniyor.
-- Henüz API/veritabanı bağlantısı olmadığı açıkça belirtiliyor.
-
-Doğrulamalar:
-
-- `npm run build` başarılı.
-- Vite 8.3.4 ile 94 modül işlendi.
-- Derleme süresi 332 ms.
-- `/firmalar` sayfası Windows tarayıcısında görüntülendi.
-- Ekran görüntüsüyle tasarım doğrulandı.
-
-Git commit:
-
-`4f56560` — `feat: create standalone company management page`
-
-GitHub `main` dalına push başarılı.
-
-**Önemli:** Firma Yönetimi'nin yalnızca bağımsız sayfa iskeleti hazırdır. Firma ekleme, listeleme, düzenleme, pasifleştirme ve gerçek veri işlemleri henüz geliştirilmedi.
+- Dosya: `/srv/pdks/frontend/src/pages/CompaniesPage.tsx`.
+- `/srv/pdks/frontend/src/App.tsx` üzerinden `/firmalar` rotasına bağlandı.
+- Tasarım korundu; bağımsız sayfa iskeleti ve geliştirme açıklaması görüntüleniyor.
+- Önceki doğrulama: `npm run build` başarılı, 94 modül, 332 ms; Windows tarayıcısında sayfa görüntülendi.
+- Commit: `4f56560` — `feat: create standalone company management page` (push doğrulandı).
+- **Gerçek firma CRUD/API/veritabanı işlemleri henüz geliştirilmedi.**
 
 ---
 
-## 10. TENANT VE COMPANY DOMAIN MİMARİSİ — TAMAMLANAN AŞAMA
+## 11. GIT VE GITHUB
 
-**Mimari karar:** Bir tenant (müşteri hesabı) birden fazla firmaya sahip olabilir. Tenant bağımsız müşteri/veri erişimi sınırıdır. Firmalar `TenantId` üzerinden bu tenant'a bağlanır; şubeler ileride firmalara bağlanacaktır.
+- Private repo: `https://github.com/burakparmaksiz/pdks`.
+- Remote: `git@github.com:burakparmaksiz/pdks.git`.
+- Dal: `main`.
+- **En son doğrulanmış GitHub commit'i:** `86d293a` — `build: add local EF Core migration tool` (push başarılı).
+- Bir önceki hafıza güncelleme commit'i: `7533fc0`.
+- GitHub SSH erişimi parola korumalı ayrı deploy anahtarıyla gerçekleştiriliyor; anahtar paylaşılmayacak.
 
-Oluşturulan Domain dosyaları:
-
-- `/srv/pdks/backend/PDKS.Domain/Entities/Tenant.cs`
-- `/srv/pdks/backend/PDKS.Domain/Entities/Company.cs`
-
-Modellerde `Guid Id`, `Name`, `Code`, `IsActive`, `CreatedAtUtc` vardır; Company ayrıca `Guid TenantId` içerir. Yeni kayıt oluşturulurken isim ve kodun boş olması reddedilir, metin alanları kırpılır ve kod büyük harfe dönüştürülür. Boş TenantId reddedilir; yeni kayıtlar aktif başlatılır. Oluşturma zamanı UTC olarak saklanır.
-
-Test dosyaları:
-
-- `/srv/pdks/tests/PDKS.UnitTests/Domain/TenantTests.cs`
-- `/srv/pdks/tests/PDKS.UnitTests/Domain/CompanyTests.cs`
-
-**Doğrulama:** Domain aşamasında 19/19 test, güncel durumda EF Core model testleriyle birlikte 23/23 test başarılı (`dotnet test PDKS.sln`). `dotnet build PDKS.sln` beş projenin tamamında başarılı.
-
-**Güvenlik sınırı:** `TenantId` alanı tek başına veri izolasyonu sağlamaz. Tenant'a göre yetkilendirme ve güvenli sorgu kapsamı henüz uygulanmadı. Veritabanı yabancı anahtarı ve tenant başına firma kodu benzersizliği EF Core modelinde tanımlandı ve metadata testleriyle doğrulandı; PostgreSQL tablolarına henüz migration uygulanmadı.
-
-**Git commit:** `5f0bf77` — `feat: add tenant and company domain models with unit tests`. GitHub `main` dalına push doğrulandı.
-
----
-
-## 11. EF CORE VERİ ERİŞİMİ — TAMAMLANAN AŞAMA
-
-**EF Core sürümü:** `Microsoft.EntityFrameworkCore 10.0.12`  
-**PostgreSQL sağlayıcısı:** `Npgsql.EntityFrameworkCore.PostgreSQL 10.0.0`
-
-Oluşturulan dosya:
-
-- `/srv/pdks/backend/PDKS.Infrastructure/Persistence/PdksDbContext.cs`
-
-`PdksDbContext` üzerinde `Tenants` ve `Companies` tanımlandı. EF Core modelinde `tenants` ve `companies` tablo adları, gerekli alanlar, isim/kod uzunluk sınırları, global tenant kodu benzersizliği, `(TenantId, Code)` firma benzersizliği, firma–tenant yabancı anahtarı ve `DeleteBehavior.Restrict` bulunur.
-
-Test değişiklikleri:
-
-- `/srv/pdks/tests/PDKS.UnitTests/PDKS.UnitTests.csproj` dosyasına Infrastructure proje referansı eklendi.
-- `/srv/pdks/tests/PDKS.UnitTests/Infrastructure/PdksDbContextModelTests.cs` dosyasında dört metadata testi yazıldı.
-- Testler veritabanına bağlanmadan çalıştırıldı ve 23/23 test başarılı oldu.
-
-**Güvenlik ve kapsam:** EF Core modelinin doğrulanmış olması PostgreSQL şemasının oluşturulduğu veya tenant izolasyonunun uygulandığı anlamına gelmez. DbContext henüz API servislerine bağlanmadı, gerçek PostgreSQL bağlantısı veya migration yapılmadı. Gerçek personel verisi kullanılmayacak.
-
-**Commit geçmişi:** `9786ad4` — EF Core/Npgsql paketleri; `1f44339` — DbContext, model eşlemeleri ve testler. Her iki commit'in GitHub `main` dalına push işlemi doğrulandı.
-
----
-
-## 12. GIT VE GITHUB
-
-GitHub özel deposu:
-
-`https://github.com/burakparmaksiz/pdks`
-
-Remote:
-
-`git@github.com:burakparmaksiz/pdks.git`
-
-Ana dal:
-
-`main`
-
-Son doğrulanan commit:
-
-`1f44339`
-
-Push işlemi başarılı.
-
-Önemli commit geçmişi:
+Önemli commit'ler:
 
 | Commit | Açıklama |
 |---|---|
 | `cf15fba` | İlk Docker ve Git altyapısı |
 | `85337d3` | Dört katmanlı backend |
-| `4cf2192` | xUnit test altyapısı |
+| `4cf2192` | xUnit altyapısı |
 | `5fcf51a` | React frontend |
 | `8180872` | Proje hafızası |
-| `bac107d` | PDKS yönetim paneli |
-| `a347be5` | Panel hafızası güncellemesi |
+| `bac107d` | Yönetim paneli |
 | `39a58d0` | React Router |
-| `3891e92` | React Router ve tam dosya kuralı hafızası |
-| `4f56560` | Bağımsız Firma Yönetimi sayfası |
-| `8be6ba1` | Proje hafızasının birleştirilip güncellenmesi |
-| `5f0bf77` | Tenant ve Company Domain modelleri, 18 Domain testi |
-| `1d0e07c` | Tenant–Company ilerlemesi için proje hafızası güncellemesi |
-| `9786ad4` | EF Core 10 ve Npgsql paketleri |
-| `1f44339` | DbContext, EF Core model eşlemeleri ve 4 metadata testi |
+| `4f56560` | Firma Yönetimi sayfası |
+| `8be6ba1` | Hafızanın birleştirilmesi |
+| `5f0bf77` | Tenant/Company Domain ve testler |
+| `9786ad4` | EF Core/Npgsql paketleri |
+| `1f44339` | DbContext ve EF metadata testleri |
+| `7533fc0` | Proje hafızası güncellemesi |
+| `86d293a` | Yerel EF Core migration aracı |
 
-Sunucuda GitHub erişimi ayrı ve parola korumalı SSH anahtarı üzerinden sağlanıyor.
+**22 Ekim itibarıyla henüz commit/push yapılmamış değişiklikler (son `git status --short` çıktısı):**
 
-Özel SSH anahtarı kesinlikle paylaşılmayacak.
+- `M backend/PDKS.Api/PDKS.Api.csproj`
+- `M backend/PDKS.Infrastructure/PDKS.Infrastructure.csproj`
+- `M tests/PDKS.UnitTests/PDKS.UnitTests.csproj`
+- `?? backend/PDKS.Infrastructure/Persistence/Migrations/`
+- `?? backend/PDKS.Infrastructure/Persistence/PdksDbContextFactory.cs`
+- Hafıza dosyası güncellenip kaydedildiğinde `docs/PDKS_PROJE_HAFIZASI.md` de değişikliklere eklenecek.
 
----
-
-## 13. HENÜZ TAMAMLANMAYAN ÖNEMLİ İŞLER
-
-- EF Core modelinde tanımlanan kısıtların migration ile PostgreSQL üzerinde uygulanması ve doğrulanması
-- Tenant veri erişim izolasyonu, güvenli sorgu kapsamı ve yetkilendirme
-- Firma oluşturma, listeleme ve güncelleme API işlemleri
-- Güvenli PostgreSQL uygulama rolü, bağlantı stratejisi ve migration yapısı
-- React ve ASP.NET Core API bağlantısı
-- Kullanıcı oturumları ve rol bazlı yetkilendirme
-- Şube ve departman modülleri
-- Personel yönetimi
-- Cihaz entegrasyonları
-- Vardiya ve çalışma süresi hesaplama motoru
-- Puantaj işlemleri
-- Denetim kayıtları
-- İleri Domain iş kuralları, tenant izolasyonu ve entegrasyon testleri
-- HTTPS ve canlı yayın altyapısı
-- Harici otomatik yedekleme ve geri yükleme testi
-- KVKK gereksinimlerinin tamamlanması
-
-**Gerçek personel verisi kullanılmadan önce güvenlik, HTTPS ve yedekleme gereksinimleri karşılanmalıdır.**
+**Henüz yeni commit hash'i veya push başarısı varsayılmamalı.** Kullanıcının Git çıktısıyla doğrulandıktan sonra hafızaya işlenmeli.
 
 ---
 
-## 14. SIRADAKİ GELİŞTİRME
+## 12. GÜVENLİK SINIRLARI VE AÇIK İŞLER
 
-İlk hedef: **Firma Yönetimi modülünün gerçek altyapısını geliştirmek.**
+### Tamamlananlar
 
-Önerilen sıra:
+- PostgreSQL dış dünyaya açılmadı; Docker internal ağ kullanılıyor.
+- Migration ve runtime rollerinin yetki ayrımı doğrulandı.
+- İlk veritabanı şeması ve RLS migration'ları uygulandı.
+- RLS/ FORCE RLS ve iki politika PostgreSQL üzerinde doğrulandı.
+- Sentetik verilerle SELECT tenant izolasyonu test edildi; test verileri ve geçici yetkiler ROLLBACK ile temizlendi.
+- Backend 5 proje derlemesi ve 23 birim testi başarılı.
 
-1. Mevcut DbContext ve 23/23 başarılı test sonucunu temel al; kurulumları tekrarlama.
-2. PostgreSQL yetki modelini ve migration için ayrı, kontrollü erişim stratejisini belirle.
-3. EF Core migration araçlarının sürümünü ve çalışma ortamını doğrula.
-4. İlk migration dosyalarını oluşturup SQL içeriğini veritabanına uygulamadan önce incele.
-5. Tenant izolasyonu, kimlik doğrulama ve yetkilendirmeyi güvenli biçimde geliştir.
-6. Onay ve güvenlik doğrulamasından sonra şemayı test verileriyle uygula; kısıtları test et.
-7. Firma Yönetimi API'sini ve React bağlantısını geliştir; GitHub ve hafızayı güncelle.
+### Henüz tamamlanmayanlar
 
-Bütün aşamalar tek tek ve kullanıcı doğrulamasıyla yürütülecek.
+- `INSERT`, `UPDATE`, `DELETE` için ayrı RLS davranış testleri ve yetki tasarımı.
+- API kimlik doğrulama, rol/izin ve tenant yetkilendirmesi.
+- Tenant kimliğinin doğrulanmış kullanıcıdan türetilmesi; DB transaction ve connection-pooling entegrasyonu.
+- Runtime rolüne yalnızca ihtiyaç duyulan tablo haklarının, güvenlik testlerinden sonra kontrollü verilmesi.
+- RLS politikasının kötü biçimlendirilmiş UUID bağlamında hata üretme davranışının ele alınması.
+- Migration sahibi için gelecekteki veri migration'larının RLS ile etkileşimi.
+- İkinci migration kaydının ayrı sorguyla nihai kontrolü; PostgreSQL kısıtlarının entegrasyon testleri.
+- API DbContext DI ve güvenli bağlantı yapılandırması; Firma CRUD API ve React bağlantısı.
+- Diğer PDKS entity'leri, cihaz/veri alımı, gece vardiyası, mola, eksik hareket, değişmez ham olay ve idempotency kuralları.
+- Denetim izi ve geçmiş düzeltmelerinin izlenebilirliği.
+- HTTPS/canlı yayın hazırlığı, KVKK, otomatik harici yedekleme ve geri yükleme denemesi.
+- PostgreSQL yerel/trust bağlantı ayarlarının güvenlik gözden geçirmesi.
+
+**Gerçek firma/personel verisi alınmadan önce güvenlik, tenant yetkilendirmesi, HTTPS, KVKK ve yedekleme gereksinimleri tamamlanmalı.**
 
 ---
 
-## 15. ZORUNLU ÇALIŞMA KURALLARI
+## 13. BİR SONRAKİ GELİŞTİRME
+
+1. Öncelikle 22 Ekim değişiklikleri ve bu hafıza dosyasını gizli bilgi kontrolünden geçir; uygun Git commit/push yap; sonuçlarını doğrula.
+2. Sonrasında ayrı bir kontrollü transaction ile RLS `INSERT`, `UPDATE`, `DELETE` davranışlarını test et; test kayıtlarını ve geçici izinleri geri al.
+3. API tarafında kimlik doğrulama, tenant yetkilendirme ve güvenli DbContext bağlantı/transaction stratejisi geliştir.
+4. Tenant izolasyonunu entegrasyon testleriyle doğrula; gerekli runtime erişim izinlerini kontrollü ver.
+5. Firma Yönetimi API ve React bağlantısını aşamalı geliştir. Sonraki modüllere ancak doğrulanan adımlardan sonra geç.
+
+**Tek seferde yalnızca bir küçük adım; kullanıcı terminal çıktısı/onayı olmadan sonraki aşamaya geçme.**
+
+---
+
+## 14. ZORUNLU ÇALIŞMA KURALLARI
 
 ### Tam dosya kodu
 
-**En küçük kod değişikliğinde bile değiştirilecek dosyanın tamamı verilmelidir.**
-
-- Yalnızca snippet veya diff verilmez.
-- Dosyanın tam yolu belirtilir.
-- Eksiksiz, güncel kod paylaşılır.
-- Kullanıcı `Ctrl + A`, `Ctrl + V`, `Ctrl + S` ile dosyayı değiştirebilir.
-- Birden fazla dosya değişecekse tek tek ilerlenir.
-- Mevcut dosya içeriği bilinmiyorsa önce incelenir.
-- Mevcut çalışan tasarım ve kod korunur.
-
-### Tek adımda ilerleme
-
-- Her seferinde yalnızca bir küçük işlem verilir.
-- Kullanıcıdan terminal çıktısı veya onay beklenir.
-- Sonuç doğrulanmadan sonraki aşamaya geçilmez.
-- Daha önce tamamlanan kurulumlar tekrar yaptırılmaz.
+- En küçük değişiklikte bile değiştirilecek dosyanın **tam yolunu ve eksiksiz güncel içeriğini** ver.
+- Snippet veya diff verme. Kullanıcı `Ctrl+A`, `Ctrl+V`, `Ctrl+S` ile değiştirebilmeli.
+- Birden fazla dosyada değişiklik varsa tek tek ilerle.
+- Mevcut içeriği bilinmeyen dosyayı değiştirmeden önce oku.
+- Çalışan kodu ve arayüz tasarımını gereksiz yere bozma.
 
 ### Güvenlik
 
-- PostgreSQL internete açılmaz.
-- Geliştirme erişiminde SSH port yönlendirmesi kullanılır.
-- Gizli bilgiler GitHub'a gönderilmez.
-- Veri silen işlemlerden önce açık onay alınır.
-- Tenant izolasyonu ve yetkilendirme önceliklidir.
-- Maaş ve bordro geliştirilmez.
+- PostgreSQL portunu internete açma; SSH port yönlendirmesini tercih et.
+- Gizli `.env`, parola, token veya SSH özel anahtarlarını isteme ya da Git'e ekleme.
+- Silme/geri alma risklerini açıkla ve veri kaybı olasılığında onay al.
+- Tenant izolasyonu, kimlik doğrulama, denetim izi, HTTPS ve yedekleme öncelikli.
+- Maaş, ücret, bordro, vergi, SGK veya ödeme hesaplaması geliştirme.
 
-### Test ve hafıza
+### Test ve Git
 
-- Değişiklikler uygun derleme ve testlerle doğrulanır.
-- Git commit ve push sonuçları kontrol edilir.
-- Önemli kilometre taşları proje hafızasına işlenir.
-- Eski ve yeni bilgiler arasında çelişki bırakılmaz.
+- Uygun `dotnet build`, `dotnet test`, `npm run build` ve gerektiğinde entegrasyon testlerini çalıştır.
+- Commit/push öncesi Git değişikliklerini ve gizli bilgi risklerini kontrol et.
+- Başarıyı terminal çıktısıyla doğrula; asla varsayma.
+- Önemli kilometre taşlarından sonra hafızayı güncelle; eski ve yeni bilgiler çelişmesin.
 
 ---
 
-## 16. YENİ SOHBETTE DEVAM TALİMATI
+## 15. YENİ SOHBETTE DEVAM TALİMATI
 
-Bu PDKS projesinin en güncel hafıza belgesini oku.
+Bu PDKS projesinin **en güncel** hafıza belgesini oku; eski hafızalardaki `migration henüz yapılmadı` gibi ifadeleri esas alma.
 
-Ubuntu, Docker, PostgreSQL, .NET, Node.js, GitHub, React, React Router ve xUnit kurulumlarını tekrarlama.
+Ubuntu, Docker, PostgreSQL, .NET, Node.js, React, React Router, xUnit, GitHub ve yerel EF Core CLI kurulumlarını tekrar yaptırma.
 
-Son doğrulanan GitHub commit'i `1f44339` ve push başarılı. `Tenant.cs`, `Company.cs`, `PdksDbContext.cs`, Domain testleri ve EF Core metadata testleri hazır; 23/23 test geçti.
+**22 Ekim 2026 itibarıyla doğrulanan:** İki migration PostgreSQL'e uygulandı; `tenants`/`companies` üzerinde RLS ve FORCE RLS etkin; iki `pdks_runtime` politikası var; Tenant A/B SELECT izolasyonu ve boş bağlamın reddedilmesi sentetik transaction ile test edildi; ROLLBACK sonrası tablolar boş, runtime tablo izinleri yok. Backend derlemesi 0 hata/uyarı; 23/23 test başarılı.
 
-ASP.NET Core 10 dört katmanlı backend hazır. React yönetim paneli ve bağımsız `/firmalar` sayfası çalışıyor.
+**Son doğrulanan GitHub commit'i:** `86d293a`; sonraki migration ve bağımlılık değişiklikleri henüz Git'e gönderilmedi. Yeni commit/push çıktısı gelince bu bilgiyi güncelle.
 
-EF Core 10 ve Npgsql kurulu, DbContext ile model eşlemeleri hazır. PostgreSQL migration, uygulama bağlantısı, tenant izolasyonu ve gerçek Firma Yönetimi API işlemleri henüz yapılmadı.
+ASP.NET Core 10 dört katmanlı backend ve React yönetim paneli hazır; `/firmalar` sayfası iskelet durumunda. API DbContext gerçek bağlantısı, kimlik doğrulama, tenant yetkilendirmesi, yazma RLS testleri ve gerçek CRUD işlemleri henüz hazır değil.
 
-Mevcut sistemi koru. Her kod değişikliğinde dosyanın tamamını ver. Tek adım ilerle ve kullanıcı çıktısını bekle.
-
-**Sıradaki hedef: Güvenli PostgreSQL erişim ve migration stratejisi; tenant izolasyonu tamamlanmadan gerçek personel verisi kullanma.**
+**Sıradaki iş:** Hafızayı Git değişiklikleriyle birlikte kontrol edip commit/push doğrulaması yapmak; sonrasında RLS yazma testleri ve API güvenlik mimarisine devam etmek. Kullanıcı ara vereceği için tamamlanmış işleri tekrar yaptırma.
